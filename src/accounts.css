@@ -1,0 +1,72 @@
+.accounts {
+  min-width: 0;
+}
+.account-toolbar .field {
+  flex: 1 1 180px;
+}
+.account-toolbar select {
+  width: auto;
+}
+.account-list {
+  border-top: 1px solid var(--line);
+}
+.account-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.account-info {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-info p {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.account-info span {
+  font-size: 11px;
+  text-transform: capitalize;
+}
+.account-actions {
+  gap: 2px;
+}
+.account-actions button {
+  font-size: 12px;
+  padding: 6px;
+}
+.account-actions button svg {
+  width: 14px;
+  height: 14px;
+}
+.account-warning {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 16px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+button.account-danger {
+  background: #bf3048;
+  color: white;
+  font-weight: 600;
+  padding: 10px 15px;
+}
+button.account-danger:hover {
+  background: #d23a54;
+}
+@media (max-width: 520px) {
+  .account-toolbar .field {
+    flex-basis: 100%;
+  }
+  .account-toolbar select {
+    flex: 1;
+  }
+  .account-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

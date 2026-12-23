@@ -1,0 +1,51 @@
+{
+  "name": "tickroom-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.1"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "lint": "eslint src e2e tests vite.config.ts playwright.config.ts",
+    "test": "tsc -p tsconfig.tests.json && jest --runInBand",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "7.0.26",
+    "@tanstack/react-query": "5.108.9",
+    "lightweight-charts": "5.4.0",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.94.0",
+    "react-router-dom": "7.18.8",
+    "socket.io-client": "4.8.4",
+    "zod": "4.6.7",
+    "zustand": "5.1.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "jest": "30.5.2",
+    "prettier": "3.10.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "eslint": "9.39.1",
+    "@babel/core": "7.29.21",
+    "@babel/eslint-parser": "7.29.20"
+  },
+  "jest": {
+    "testMatch": [
+      "<rootDir>/tests/**/*.test.cjs"
+    ],
+    "testTimeout": 90000
+  }
+}

@@ -1,0 +1,16 @@
+import { defineConfig } from '@playwright/test'
+
+const baseURL = process.env.E2E_FRONTEND_URL || 'http://127.0.0.1:5187'
+
+export default defineConfig({
+  testDir: 'e2e',
+  timeout: 240000,
+  expect: { timeout: 25000 },
+  workers: 1,
+  globalSetup: './e2e/setup.ts',
+  use: {
+    baseURL,
+    channel: process.env.PW_CHANNEL || (process.platform === 'win32' ? 'chrome' : undefined),
+    viewport: { width: 1440, height: 900 },
+  },
+})

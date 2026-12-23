@@ -1,0 +1,111 @@
+.workspace header button {
+  padding-inline: 7px;
+}
+@media (max-width: 490px) {
+  .workspace header button {
+    padding-inline: 4px;
+  }
+  .room {
+    max-width: 31vw;
+  }
+  .summary .stat {
+    font-size: 9px;
+  }
+  .summary .stat b {
+    font-size: 11px;
+  }
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 12px;
+}
+.metrics .stat {
+  padding: 0;
+}
+.report-detail {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.curve {
+  color: var(--brand);
+  background: #0c111a;
+}
+.feedback {
+  margin-left: auto;
+  min-width: 270px;
+  gap: 4px;
+}
+.feedback input,
+.feedback select {
+  padding: 5px;
+  font-size: 12px;
+}
+.feedback select {
+  max-width: 120px;
+}
+.activity .tabs b {
+  white-space: nowrap;
+}
+.modal {
+  overflow-wrap: anywhere;
+}
+.modal .stack {
+  flex-shrink: 0;
+}
+@media print {
+  .workspace > header:has(.shade),
+  .workspace > header:has(.shade) > .row {
+    display: block !important;
+    position: static;
+    height: auto;
+  }
+  .workspace > header:has(.shade) ~ main,
+  .workspace > header:has(.shade) > :not(:has(.shade)),
+  .workspace > header:has(.shade) > .row > :not(.shade) {
+    display: none !important;
+  }
+  * {
+    color: black !important;
+    background: white !important;
+    box-shadow: none !important;
+  }
+  .no-print,
+  .modal > div:first-child,
+  header,
+  .workspace > nav,
+  .toast,
+  .terminal > *:not(.middle),
+  .chart,
+  .activity > :not(.shade) {
+    display: none !important;
+  }
+  .workspace,
+  .terminal,
+  .middle,
+  .activity,
+  .shade,
+  .modal {
+    position: static !important;
+    height: auto !important;
+    max-height: none !important;
+    display: block !important;
+    overflow: visible !important;
+    resize: none;
+    border: 0 !important;
+    width: 100% !important;
+  }
+  .report-detail {
+    break-before: page;
+  }
+  .report-detail:first-of-type {
+    break-before: auto;
+  }
+  .curve {
+    width: 100%;
+    height: 70px;
+  }
+  body {
+    font-size: 12px;
+  }
+}
