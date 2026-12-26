@@ -2,7 +2,14 @@ import { useState } from 'react'
 import { Mark } from './Login'
 import { useApp, client, useData, save, type Login } from './api'
 import { Fields, Manage, Modal } from './Manage'
+import { ExamHub, ExamTerminal } from './Exams'
+import { useLocation } from 'react-router-dom'
+import { Insights } from './Insights'
+import './training.css'
+import './settings.css'
+import { TradingRules } from './Rules'
 import { Settings, LogOut, ChevronDown } from 'lucide-react'
+import { SettingsDrawer, settingsFor, useSettingsSelection } from './SettingsDrawer'
 import type { Room, Branding } from './contracts/contracts'
 import './terminal.css'
 import { Utilities } from './Reports'
@@ -11,12 +18,44 @@ import { Summary, Terminal } from './Terminal'
 export default function Shell({ brand, login }: { brand: Branding; login: Login }) {
   const user = login.user,
     staff = user.role !== 'student'
+  const hash = useLocation().hash.split('/')
   const rooms = useData<Room[]>('/rooms', 30000)
   const [dialog, open] = useState(''),
     id = useApp((s) => s.room),
     select = (room: string) => useApp.setState({ room })
   const room =
     rooms.data?.find((r) => r._id === id) ?? rooms.data?.find((r) => !r.archived) ?? rooms.data?.[0]
+  const groups = settingsFor(user.role, !!room)
+  const [selected, remember] = useSettingsSelection(user._id)
+  const page = groups.flatMap((group) => group.children).find((item) => item.id === dialog)
+  const close = () => open('')
+  function navigate(destination = '') {
+    if (destination) remember(destination)
+    open(destination)
+  }
+  if (
+    !staff &&
+    hash[0] === '#exam' &&
+    hash.length === 4 &&
+    hash.slice(1).every((x) => /^[a-f0-9-]{36}$/.test(x))
+  ) {
+    const chosen = rooms.data?.find((r) => r._id === hash[1])
+    if (rooms.isLoading) return <div className="welcome">Restoring classroom…</div>
+    if (chosen)
+      return (
+        <ExamTerminal
+          room={chosen}
+          user={user}
+          id={hash[2]}
+          attempt={hash[3]}
+          exit={() => {
+            select(chosen._id)
+            location.hash = ''
+            navigate('my-exams')
+          }}
+        />
+      )
+  }
   function leave() {
     useApp.setState({ login: undefined, room: '' })
     client.clear()
@@ -40,9 +79,15 @@ export default function Shell({ brand, login }: { brand: Branding; login: Login 
         {room && <Summary room={room} student={!staff} />}
         <div className="ml-auto row">
           {room && <Utilities ctx={{ user, room, base: '/rooms/' + room._id }} />}
-          {staff && (
-            <button title="Workspace settings" onClick={() => open('manage')}>
-              <Settings />
+          {groups.length > 0 && (
+            <button
+              title="Workspace settings"
+              aria-label="Settings"
+              aria-haspopup="dialog"
+              aria-expanded={dialog === 'settings'}
+              onClick={() => open('settings')}
+            >
+              <Settings aria-hidden="true" />
             </button>
           )}
           <button className="profile" onClick={() => open('account')}>
@@ -66,17 +111,38 @@ export default function Shell({ brand, login }: { brand: Branding; login: Login 
             : rooms.error?.message ||
               (staff ? 'Create a classroom to begin.' : 'Your teacher can enrol you in a classroom.')}
           {staff && (
-            <button className="primary" onClick={() => open('manage')}>
+            <button className="primary" aria-haspopup="dialog" onClick={() => open('settings')}>
               Workspace settings
             </button>
           )}
         </div>
       )}
-      {dialog === 'manage' && staff && (
-        <Manage rooms={rooms.data || []} user={user} select={select} close={() => open('')} />
+
+      {dialog === 'settings' && (
+        <SettingsDrawer groups={groups} selected={selected} onDismiss={navigate} />
+      )}
+      {page?.action === 'manage' && (
+        <Manage page={page.label} rooms={rooms.data || []} user={user} select={select} close={close} />
+      )}
+      {room && page?.action === 'exam' && (
+        <ExamHub ctx={{ user, room, base: '/rooms/' + room._id }} view={page.label} close={close} />
+      )}
+      {room && (page?.action === 'analytics' || page?.action === 'mistakes') && (
+        <Modal title={page.label} close={close}>
+          <Insights
+            ctx={{ user, room, base: '/rooms/' + room._id }}
+            close={close}
+            detail={page.action === 'mistakes'}
+          />
+        </Modal>
+      )}
+      {room && page?.action === 'rules' && (
+        <Modal title={page.label} close={close}>
+          <TradingRules room={room} />
+        </Modal>
       )}
       {dialog === 'account' && (
-        <Modal title={user.name} close={() => open('')}>
+        <Modal title={user.name} close={close}>
           <p>
             {user.email} · {user.role}
           </p>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pause, Play, Square, StepForward, Radio, SlidersHorizontal } from 'lucide-react'
 import { kinds, presets, type Kind, type Scenario } from './contracts/scenario'
+import { format, india } from './contracts/region'
 import { speeds } from './contracts/contracts'
 import type { RunInfo } from './contracts/live'
 import { api, notify, save, useData } from './api'
@@ -186,7 +187,7 @@ export function Controls({ base, room }: Context) {
               ] as const
             ).map((k) => (
               <label key={k}>
-                {k === 'target' ? 'Target (₹)' : k}
+                {k === 'target' ? 'Target (' + (room.region ?? india).currency + ')' : k}
                 <input
                   type={['start', 'end'].includes(k) ? 'time' : 'number'}
                   name={k}
@@ -216,7 +217,7 @@ export function Controls({ base, room }: Context) {
           ?.filter((r) => r.status === 'ended')
           .map((r) => (
             <button key={r._id} onClick={() => control('replay', { run: r._id })}>
-              Replay {new Date(r.createdAt).toLocaleString()}
+              Replay {format(r.settings?.region).stamp(r.createdAt)}
             </button>
           ))
       )}

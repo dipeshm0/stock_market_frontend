@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { openDestination, openSettings } from './settings'
 test('teacher and student practise together', async ({ browser }) => {
   const teacher = await browser.newPage(),
     student = await browser.newPage(),
@@ -13,8 +14,7 @@ test('teacher and student practise together', async ({ browser }) => {
     await expect(p.locator('.workspace')).toBeVisible()
   }
   await login(admin, 'admin')
-  await admin.getByTitle('Workspace settings').click()
-  await admin.getByRole('button', { name: 'Institute', exact: true }).click()
+  await openDestination(admin, 'Workspace', 'Institute Settings')
   await admin.locator('input[name=title]').fill('Tickroom Lab')
   await admin.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(admin).toHaveTitle('Tickroom Lab')
@@ -22,11 +22,30 @@ test('teacher and student practise together', async ({ browser }) => {
   await login(teacher, 'teacher')
   await teacher.getByRole('button', { name: 'Start market' }).click()
   await expect(teacher.getByRole('button', { name: 'Pause' })).toBeVisible()
+  let connections = 0,
+    disconnections = 0,
+    ticks = 0
+  student.on('websocket', (socket) => {
+    if (!socket.url().includes('/socket.io/')) return
+    connections++
+    socket.on('close', () => disconnections++)
+    socket.on('framereceived', ({ payload }) => {
+      if (payload.toString().includes('"market:tick"')) ticks++
+    })
+  })
   await login(student, 'student')
   await expect(student.locator('.ohlc')).toContainText('O')
   const ohlc = student.locator('.ohlc')
+  const drawer = await openSettings(student)
   const first = await ohlc.innerText()
+  const initialTicks = ticks
   await expect(ohlc).not.toHaveText(first)
+  await expect.poll(() => ticks).toBeGreaterThan(initialTicks)
+  await expect(drawer).toBeVisible()
+  await student.keyboard.press('Escape')
+  await expect(drawer).toHaveCount(0)
+  expect(connections).toBe(1)
+  expect(disconnections).toBe(0)
   await student.getByRole('button', { name: 'Review buy order' }).click()
   await student.getByRole('button', { name: 'Confirm buy' }).click()
   await expect(student.locator('tbody')).toContainText('AURIX')

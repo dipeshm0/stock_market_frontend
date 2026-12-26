@@ -11,8 +11,8 @@ import {
   BookOpen,
 } from 'lucide-react'
 import type { Room } from './contracts/contracts'
-import { exchangeTime } from './contracts/candles'
-import { useBalance, useConnection, useLive, tone, price, money, pct, type Context } from './live'
+import { format, india } from './contracts/region'
+import { useBalance, useConnection, useLive, tone, pct, type Context } from './live'
 import { useData, save } from './api'
 import { Monitor } from './Reports'
 const Chart = lazy(() => import('./Chart').then((m) => ({ default: m.Chart })))
@@ -20,6 +20,7 @@ import { Activity } from './Activity'
 import { Ticket } from './Ticket'
 import { Controls } from './Controls'
 export function Summary({ room, student }: { room: Room; student: boolean }) {
+  const { money, time } = format(room.region)
   const live = useLive((s) => s.live),
     online = useLive((s) => s.connected),
     v = useBalance(room)
@@ -29,7 +30,7 @@ export function Summary({ room, student }: { room: Room; student: boolean }) {
         {!online ? 'Connecting' : live?.status === 'running' ? 'Live' : (live?.status ?? 'Ready')}
       </span>
       <span className="clock">
-        {live ? exchangeTime(live.now) : room.open} <em>IST</em>
+        {live ? time(live.now) : room.open} <em>{(room.region ?? india).zone}</em>
       </span>
       {live && <span className="tag">{live.speed}×</span>}
       {student && (
@@ -127,7 +128,7 @@ function Watchlist({ room, base, hide }: Context & { hide: () => void }) {
                 <span className={tone(change)}>
                   <Spark points={sparks[k] ?? []} />
                 </span>
-                <span>{q ? price(q.price) : '—'}</span>
+                <span>{q ? format(room.region).money(q.price) : '—'}</span>
                 <span className={tone(change)}>{q ? pct(change) : '—'}</span>
               </button>
             </div>

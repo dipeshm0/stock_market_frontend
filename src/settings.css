@@ -1,0 +1,132 @@
+.settings-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  width: min(316px, calc(100vw - 20px));
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  background: var(--panel);
+  color: inherit;
+  border: 0;
+  border-right: 1px solid var(--line);
+  overflow: hidden;
+  transition: transform 180ms ease-out;
+}
+.settings-drawer::backdrop {
+  background: color-mix(in srgb, var(--bg) 52%, transparent);
+  transition: opacity 180ms ease-out;
+}
+.settings-drawer.closing {
+  transform: translateX(-100%);
+}
+.settings-drawer.closing::backdrop {
+  opacity: 0;
+}
+@starting-style {
+  .settings-drawer[open] {
+    transform: translateX(-100%);
+  }
+  .settings-drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.settings-heading {
+  border-bottom: 1px solid var(--line);
+  padding: 14px 14px 14px 22px;
+}
+.settings-heading h2 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.settings-panel nav {
+  padding: 12px 10px max(16px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.settings-panel button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.settings-panel nav button {
+  width: 100%;
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-radius: 7px;
+}
+.settings-group {
+  min-height: 44px;
+  gap: 12px;
+  padding: 10px 12px;
+  font-weight: 600;
+  color: inherit;
+}
+.settings-group svg {
+  color: var(--muted);
+  width: 18px;
+  height: 18px;
+}
+.settings-group svg:last-child {
+  width: 16px;
+  height: 16px;
+  transition: transform 180ms ease;
+}
+.settings-group[aria-expanded='true'] svg {
+  color: color-mix(in srgb, var(--brand) 70%, white);
+}
+.settings-group[aria-expanded='true'] svg:last-child {
+  transform: rotate(90deg);
+}
+.settings-children {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 180ms ease,
+    visibility 180ms;
+}
+.settings-group[aria-expanded='true'] + .settings-children {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+.settings-children > div {
+  min-height: 0;
+  overflow: hidden;
+  margin-left: 20px;
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
+}
+.settings-children button {
+  min-height: 36px;
+  padding: 8px 12px;
+  font-size: 13px;
+  margin-block: 1px;
+}
+.settings-children button[aria-current] {
+  background: color-mix(in srgb, var(--brand) 17%, transparent);
+  color: color-mix(in srgb, var(--brand) 48%, white);
+  font-weight: 600;
+}
+@media (pointer: coarse) {
+  .settings-children button,
+  .settings-heading button {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-drawer,
+  .settings-drawer::backdrop,
+  .settings-panel button,
+  .settings-group svg:last-child,
+  .settings-children {
+    transition: none;
+  }
+}

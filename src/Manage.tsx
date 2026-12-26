@@ -1,6 +1,8 @@
-import { useState, type ReactNode } from 'react'
-import { X, Plus, Settings2 } from 'lucide-react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, X, Plus, Settings2 } from 'lucide-react'
 import { defaults, type Room, type User, type Stock, type Branding } from './contracts/contracts'
+import { International, MarketFields, classroomDefaults, classroomRegion } from './Region'
+import { format, india } from './contracts/region'
 import { Accounts } from './Accounts'
 import { useData, notify, save, useBrand } from './api'
 export function Modal({
@@ -12,6 +14,14 @@ export function Modal({
   close: () => void
   children: ReactNode
 }) {
+  const closeButton = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    const trigger = document.activeElement
+    closeButton.current?.focus()
+    return () => {
+      if (trigger instanceof HTMLElement) trigger.focus()
+    }
+  }, [])
   return (
     <div
       className="shade"
@@ -20,12 +30,24 @@ export function Modal({
       }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') close()
+        if (e.key !== 'Tab') return
+        const controls = Array.from(
+          e.currentTarget.querySelectorAll<HTMLElement>(
+            'button, input, select, textarea, summary, a[href], [tabindex]'
+          )
+        ).filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length)
+        const boundary = e.shiftKey ? controls[0] : controls.at(-1)
+        if (e.target === boundary) {
+          e.preventDefault()
+          const next = e.shiftKey ? controls.at(-1) : controls[0]
+          next?.focus()
+        }
       }}
     >
-      <section role="dialog" aria-label={title} className="modal stack">
+      <section role="dialog" aria-modal="true" tabIndex={-1} aria-label={title} className="modal stack">
         <div className="row">
           <h3>{title}</h3>
-          <button className="ml-auto" onClick={close} aria-label="Close">
+          <button ref={closeButton} className="ml-auto" onClick={close} aria-label="Close">
             <X />
           </button>
         </div>
@@ -36,19 +58,19 @@ export function Modal({
 }
 type Values = Record<string, string | number | boolean>
 const captions: Record<string, string> = {
-  capital: 'Capital (₹)',
+  capital: 'Capital',
   interval: 'Tick interval (ms)',
   maxQty: 'Max quantity',
   maxTrades: 'Max fills',
-  maxLoss: 'Max loss (₹)',
+  maxLoss: 'Max loss',
   bps: 'Fee (basis points)',
   margin: 'Short margin fraction',
   short: 'Allow shorts',
-  initial: 'Starting price (₹)',
-  tick: 'Tick size (₹)',
-  min: 'Minimum (₹)',
-  max: 'Maximum (₹)',
-  brokerage: 'Brokerage (₹)',
+  initial: 'Starting price',
+  tick: 'Tick size',
+  min: 'Minimum',
+  max: 'Maximum',
+  brokerage: 'Brokerage',
   spread: 'Spread (ticks)',
   beta: 'Market sensitivity',
   volume: 'Mean tick volume',
@@ -207,9 +229,9 @@ function BrandingPanel({ brand }: { brand: Branding }) {
   const [logo, update] = useState({ logo: brand.logo, favicon: brand.favicon })
   return (
     <Fields
-      initial={{ name, title, primary, capital, drawdownWeight, contact }}
+      initial={{ name, title, primary, drawdownWeight, contact }}
       cash={['capital']}
-      onSave={(v) => save('/settings', { ...v, ...logo }, 'PUT')}
+      onSave={(v) => save('/settings', { ...v, ...logo, capital, region: brand.region }, 'PUT')}
     >
       {(['logo', 'favicon'] as const).map((k) => (
         <label key={k}>
@@ -285,6 +307,7 @@ function Catalog({ stocks }: { stocks: Stock[] }) {
   )
 }
 function Audit() {
+  const fmt = format(useBrand().data?.region)
   const [page, set] = useState(0)
   const log = useData<
     { _id: string; createdAt: string; actor: string; action: string; subject: string }[]
@@ -293,7 +316,7 @@ function Audit() {
     <>
       {log.data?.map((l) => (
         <p key={l._id}>
-          {new Date(l.createdAt).toLocaleString()} · <b>{l.action}</b>
+          {fmt.stamp(l.createdAt)} · <b>{l.action}</b>
           <br />
           {l.actor} → {l.subject}
         </p>
@@ -310,12 +333,14 @@ function Audit() {
   )
 }
 export function Manage({
+  page,
   user,
   rooms,
   select,
   close,
 }: {
   user: User
+  page: string
   rooms: Room[]
   select: (id: string) => void
   close: () => void
@@ -324,8 +349,11 @@ export function Manage({
     brand = useBrand().data || defaults
   const accounts = useData<User[]>(admin ? '/users' : '')
   const users = accounts.data || [],
-    stocks = useData<Stock[]>('/stocks').data || []
-  const [tab, change] = useState('Classrooms'),
+    catalog = useData<Stock[]>('/stocks'),
+    stocks = catalog.data || []
+  const [section, change] = useState(page),
+    [market, setMarket] = useState(brand.region ?? india),
+    [initialCapital, setCapital] = useState(brand.capital),
     [editing, edit] = useState<Room>(),
     [symbols, choose] = useState<string[]>([])
   const {
@@ -346,34 +374,35 @@ export function Manage({
   } = editing || {
     name: '',
     teacher: user._id,
-    capital: brand.capital,
+    capital: initialCapital,
     interval: 500,
-    open: '09:15',
-    close: '15:30',
+    open: market.open,
+    close: market.close,
     short: true,
     margin: 0.5,
     maxQty: 5000,
     maxTrades: 100,
-    maxLoss: 10000000,
-    brokerage: 0,
-    bps: 1,
+    maxLoss: Math.max(100, Math.round(initialCapital / 1000) * 100),
+    brokerage: market.brokerage,
+    bps: market.bps,
     archived: false,
   }
   function start(r?: Room) {
     edit(r)
-    choose(r?.symbols || stocks.map((x) => x.symbol))
+    const d = classroomDefaults(brand, r)
+    setMarket(d.region)
+    setCapital(d.capital)
+    choose(r?.symbols || (d.region.symbols.length ? d.region.symbols : stocks.map((x) => x.symbol)))
     change(r ? 'Edit classroom' : 'New classroom')
   }
   return (
-    <Modal title="Workspace settings" close={close}>
-      <nav className="row wrap">
-        {['Classrooms', ...(admin ? ['Accounts', 'Stocks', 'Institute', 'Audit'] : [])].map((t) => (
-          <button key={t} className={t === tab ? 'active' : ''} onClick={() => change(t)}>
-            {t}
-          </button>
-        ))}
-      </nav>
-      {tab === 'Classrooms' ? (
+    <Modal title={page} close={close}>
+      {section !== page && (
+        <button className="self-start" onClick={() => change('Classrooms')}>
+          <ArrowLeft aria-hidden="true" /> Back to Classrooms
+        </button>
+      )}
+      {section === 'Classrooms' ? (
         <>
           <button onClick={() => start()} className="primary" disabled={!stocks.length}>
             <Plus />
@@ -409,9 +438,9 @@ export function Manage({
             </div>
           ))}
         </>
-      ) : tab === 'Students' && editing ? (
+      ) : section === 'Students' && editing ? (
         <Membership room={editing} />
-      ) : tab === 'Accounts' ? (
+      ) : section === 'Accounts' ? (
         accounts.isLoading ? (
           <p>Loading accounts…</p>
         ) : accounts.error ? (
@@ -422,15 +451,24 @@ export function Manage({
         ) : (
           <Accounts users={users} rooms={rooms} />
         )
-      ) : tab === 'Stocks' ? (
-        <Catalog stocks={stocks} />
-      ) : tab === 'Institute' ? (
+      ) : section === 'Stocks' ? (
+        catalog.data ? (
+          <Catalog stocks={stocks} />
+        ) : (
+          <p>{catalog.error?.message ?? 'Loading stocks…'}</p>
+        )
+      ) : section === 'Institute Settings' ? (
         <BrandingPanel brand={brand} />
-      ) : tab === 'Audit' ? (
+      ) : ['International Settings', 'Market Presets'].includes(section) ? (
+        <International brand={brand} stocks={stocks} />
+      ) : section === 'Audit Logs' ? (
         <Audit />
       ) : (
         <>
-          <h4>{tab}</h4>
+          <h4>
+            {section} · {market.currency}
+          </h4>
+          <MarketFields m={market} set={setMarket} locked={!!editing} />
           <Fields
             initial={{
               name,
@@ -456,7 +494,7 @@ export function Manage({
               if (
                 await save(
                   '/rooms' + (editing ? '/' + editing._id : ''),
-                  { teacher, ...v, symbols },
+                  { teacher, ...v, symbols, region: classroomRegion(market) },
                   editing ? 'PUT' : 'POST'
                 )
               )

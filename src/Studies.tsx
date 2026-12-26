@@ -31,7 +31,15 @@ function make(name: Name): Study {
   }
 }
 export const defaultStudies = [make('Volume')]
-export function Studies({ items, base }: { items: Study[]; base: string }) {
+export function Studies({
+  items,
+  base,
+  allowed = names,
+}: {
+  items: Study[]
+  base: string
+  allowed?: readonly Name[]
+}) {
   const [open, show] = useState(false),
     [draft, set] = useState(items)
   return (
@@ -49,7 +57,7 @@ export function Studies({ items, base }: { items: Study[]; base: string }) {
       {open && (
         <Modal title="Indicators" close={() => show(false)}>
           <div className="row wrap">
-            {names.map((n) => (
+            {allowed.map((n) => (
               <button key={n} disabled={draft.length >= 16} onClick={() => set([...draft, make(n)])}>
                 + {n}
               </button>
@@ -147,13 +155,13 @@ export function Studies({ items, base }: { items: Study[]; base: string }) {
     </>
   )
 }
-export function plotStudies(chart: IChartApi, items: Study[], bars: Candle[]) {
+export function plotStudies(chart: IChartApi, items: Study[], bars: Candle[], zone?: string) {
   let pane = 0
   const updates = items
     .filter((s) => s.enabled)
     .map((s) => {
       const index = oscillators.includes(s.name) ? ++pane : 0
-      const initial = calculate(bars, s)
+      const initial = calculate(bars, s, zone)
       const lines = initial.map((values, j) => {
         const hist = (s.name === 'Volume' && j === 0) || (s.name === 'MACD' && j === 2)
         const color = [s.color, '#56b4f9', '#e881a1', '#9d80ee'][j]
@@ -186,7 +194,7 @@ export function plotStudies(chart: IChartApi, items: Study[], bars: Candle[]) {
           for (let i = from; i < values.length; i++) line.update(datum(values[i], i))
         }
       })
-      return (from: number) => calculate(bars, s).forEach((v, j) => lines[j](v, from))
+      return (from: number) => calculate(bars, s, zone).forEach((v, j) => lines[j](v, from))
     })
   chart.panes()[0].setStretchFactor(5)
   return (from: number) => updates.forEach((update) => update(from))

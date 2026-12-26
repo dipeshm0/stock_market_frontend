@@ -2,6 +2,10 @@
   command = "npm run build"
   publish = "dist"
 
+[context.production.environment]
+  VITE_API_URL = "https://stock-market-backend-6ah6.onrender.com/api"
+  VITE_SOCKET_URL = "https://stock-market-backend-6ah6.onrender.com"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

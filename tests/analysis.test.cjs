@@ -1,5 +1,5 @@
-const { calculate, names } = require('../.test-dist/analysis')
-const { point } = require('../.test-dist/candles')
+const { calculate, names } = require('../.test-dist/contracts/analysis')
+const { point } = require('../.test-dist/contracts/candles')
 const data = [1, 2, 3, 4, 5, 6, 8, 7, 10, 9, 11, 8, 9, 8, 9, 10, 9, 8, 7, 10]
 const bars = data.map((x, i) => point(50000 + i * 60, x * 100, i + 1))
 function series(name, rows = bars, period = 3) {
@@ -28,4 +28,15 @@ test('manual moving average, VWAP, OBV, RSI, MACD, Bollinger and Wilder values',
 test.each(names)('%s does not use future bars', (name) => {
   const prefix = series(name, bars.slice(0, 17))
   series(name).forEach((a, i) => expect(a.slice(0, 17)).toEqual(prefix[i]))
+})
+
+test('VWAP and daily candles reset at local midnight on a DST transition', () => {
+  const { aggregate } = require('../.test-dist/contracts/candles')
+  const rows = ['2026-03-08T04:59:00Z', '2026-03-08T05:00:00Z', '2026-03-08T07:00:00Z'].map((iso, i) =>
+    point(Date.parse(iso) / 1000, 100 * (i + 1), 1)
+  )
+  expect(calculate(rows, { name: 'VWAP' }, 'America/New_York')[0]).toEqual([1, 2, 2.5])
+  expect(calculate(rows, { name: 'VWAP' }, 'Asia/Kolkata')[0]).toEqual([1, 1.5, 2])
+  expect(aggregate(rows, 86400, rows[0].time, 'America/New_York').map((x) => x.volume)).toEqual([1, 2])
+  expect(aggregate(rows, 86400, rows[0].time, 'Asia/Kolkata').map((x) => x.volume)).toEqual([3])
 })

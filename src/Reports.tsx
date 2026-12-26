@@ -4,14 +4,16 @@ import type { Entry, Row } from './contracts/metrics'
 import type { RunInfo } from './contracts/live'
 import type { Drawing } from './contracts/analysis'
 import { avg } from './contracts/book'
-import { exchangeTime } from './contracts/candles'
+import { format, india } from './contracts/region'
 import { api, save, useBrand, useData, notify } from './api'
 import { Modal } from './Manage'
-import { money, pct, tone, useLive, type Context } from './live'
+import { pct, tone, useLive, type Context } from './live'
 function cells(r: Row) {
-  const s = r.summary
+  const { money } = format(r.region),
+    s = r.summary
   return {
     Student: r.name,
+    Currency: (r.region ?? india).currency,
     Score: s.score.toFixed(2),
     'Net P&L': money(s.pnl),
     Return: pct(s.netReturn * 100),
@@ -40,7 +42,12 @@ function cells(r: Row) {
 }
 function csv(rows: Row[]) {
   if (!rows.length) return
-  const table = [Object.keys(cells(rows[0])), ...rows.map((r) => Object.values(cells(r)))]
+  downloadCSV('performance.csv', rows.map(cells))
+}
+export function downloadCSV(file: string, rows: Record<string, unknown>[]) {
+  if (!rows.length) return
+  const keys = Object.keys(rows[0])
+  const table = [keys, ...rows.map((row) => keys.map((k) => row[k] ?? ''))]
   const data = table
     .map((line) =>
       line
@@ -53,7 +60,7 @@ function csv(rows: Row[]) {
     .join('\r\n')
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob(['\ufeff' + data], { type: 'text/csv;charset=utf-8;' }))
-  link.download = 'performance.csv'
+  link.download = file
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 2000)
 }
@@ -75,6 +82,7 @@ function Curve({ row }: { row: Row }) {
   )
 }
 function Detail({ row }: { row: Row }) {
+  const { money, time: exchangeTime } = format(row.region)
   return (
     <div className="stack report-detail">
       <h3>{row.name}</h3>
@@ -155,7 +163,7 @@ export function Inbox({ ctx, close, journal }: { ctx: Context; close: () => void
       )}
       {notes.data?.map((n) => (
         <div key={n._id}>
-          <small>{new Date(n.createdAt).toLocaleString()}</small>
+          <small>{format(ctx.room.region).stamp(n.createdAt)}</small>
           <p>{n.text}</p>
         </div>
       ))}
@@ -216,7 +224,7 @@ function Report({ ctx, close, selected = '' }: { ctx: Context; close: () => void
           <option value="">Latest session</option>
           {runs.data?.map((r) => (
             <option value={r._id} key={r._id}>
-              {new Date(r.createdAt).toLocaleString()} · {r.status}
+              {format(r.settings?.region).stamp(r.createdAt)} · {r.status}
             </option>
           ))}
         </select>
@@ -348,7 +356,8 @@ export function Monitor({ ctx }: { ctx: Context }) {
           </thead>
           <tbody>
             {rows.data?.map((r) => {
-              const s = r.summary,
+              const { money } = format(r.region),
+                s = r.summary,
                 o = r.book.orders.at(-1)
               return (
                 <tr key={r.user}>

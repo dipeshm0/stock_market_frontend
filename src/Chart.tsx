@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  createSeriesMarkers,
   ColorType,
   CandlestickSeries,
   createChart,
@@ -15,8 +16,9 @@ import {
 import { Maximize, Minimize, PanelLeft, PanelRight, RotateCcw } from 'lucide-react'
 import { frames, type Candle } from './contracts/contracts'
 import { avg } from './contracts/book'
-import { aggregate, exchangeTime } from './contracts/candles'
-import { frameName, joinBars, price, subscribeChart, tone, useLive, type Context } from './live'
+import { format, digits, india } from './contracts/region'
+import { aggregate } from './contracts/candles'
+import { frameName, joinBars, subscribeChart, tone, useLive, type Context } from './live'
 import { Overlay } from './Draw'
 import { Studies, defaultStudies, plotStudies } from './Studies'
 import type { Study } from './contracts/analysis'
@@ -28,6 +30,7 @@ export type ChartView = {
   frame: number
   alive: () => boolean
 }
+const emptyStudies: Study[] = []
 const green = '#19bea0',
   red = '#f15870'
 const stamp = (time: number) => time as UTCTimestamp
@@ -39,7 +42,9 @@ const display = (c: Candle) => ({
   close: c.close / 100,
 })
 export function Chart({ ctx, left, right }: { ctx: Context; left: () => void; right: () => void }) {
-  const items = useData<Study[] | null>(ctx.base + '/studies').data ?? defaultStudies
+  const { money, time, date, stamp: local } = format(ctx.room.region)
+  const items =
+    useData<Study[] | null>(ctx.base + '/studies').data ?? (ctx.exam ? emptyStudies : defaultStudies)
   const host = useRef<HTMLDivElement>(null),
     [view, ready] = useState<ChartView>(),
     [error, setError] = useState(''),
@@ -70,8 +75,7 @@ export function Chart({ ctx, left, right }: { ctx: Context; left: () => void; ri
       grid: { vertLines: { color: '#1a2431' }, horzLines: { color: '#1a2431' } },
       crosshair: { mode: CrosshairMode.Normal },
       localization: {
-        timeFormatter: (t: Time) =>
-          new Date((Number(t) + 19800) * 1000).toISOString().replace('T', ' ').slice(0, 19),
+        timeFormatter: (t: Time) => local(+t * 1000),
       },
       timeScale: {
         borderColor: '#212b39',
@@ -80,9 +84,7 @@ export function Chart({ ctx, left, right }: { ctx: Context; left: () => void; ri
         rightOffset: 6,
         barSpacing: 7,
         tickMarkFormatter: (t: Time) =>
-          frame === 86400
-            ? new Date((Number(t) + 19800) * 1000).toISOString().slice(5, 10)
-            : exchangeTime(+t).slice(0, frame < 60 ? 8 : 5),
+          frame === 86400 ? date(new Date(+t * 1000)) : time(+t, frame < 60),
       },
       rightPriceScale: {
         borderColor: '#232e3d',
@@ -91,6 +93,11 @@ export function Chart({ ctx, left, right }: { ctx: Context; left: () => void; ri
       },
     })
     const series = chart.addSeries(CandlestickSeries, {
+      priceFormat: {
+        type: 'custom',
+        minMove: digits(ctx.room.region) ? 0.01 : 1,
+        formatter: (n: number) => money(n * 100),
+      },
       upColor: green,
       downColor: red,
       borderVisible: false,
@@ -118,7 +125,8 @@ export function Chart({ ctx, left, right }: { ctx: Context; left: () => void; ri
       const tail = aggregate(
         raw.slice(Math.max(0, start)).filter((c) => c.time >= from),
         frame,
-        open!
+        open!,
+        ctx.room.region?.zone
       )
       joinBars(bars, tail)
       for (const bar of tail) series.update(display(bar))
@@ -140,9 +148,9 @@ export function Chart({ ctx, left, right }: { ctx: Context; left: () => void; ri
         if (!active) return
         seq = data.seq
         raw.push(...data.bars)
-        bars.push(...aggregate(raw, frame, open))
+        bars.push(...aggregate(raw, frame, open, ctx.room.region?.zone))
         series.setData(bars.map(display))
-        studies = plotStudies(chart, items, bars)
+        studies = plotStudies(chart, items, bars, ctx.room.region?.zone)
         chart.timeScale().scrollToPosition(6, false)
         for (const entry of pending) update(entry.seq, entry.list)
         pending.length = 0
@@ -178,16 +186,30 @@ export function Chart({ ctx, left, right }: { ctx: Context; left: () => void; ri
       if (o.status === 'pending' && o.symbol === symbol && (o.trigger || o.limit))
         line(o.type, o.trigger ?? o.limit!, o.trigger ? red : green)
     return () => {
-      if (host.current?.children.length)
-        for (const l of lines) {
-          try {
-            view.series.removePriceLine(l)
-          } catch {
-            break
-          }
-        }
+      // The host can already contain a replacement chart after a reconnect.
+      if (view.alive()) for (const line of lines) view.series.removePriceLine(line)
     }
   }, [view, book, symbol])
+  const selected = useLive((s) => s.marker)
+  useEffect(() => {
+    const t = book?.trades.find((x) => x.id === selected && x.symbol === symbol)
+    if (!view?.alive() || !t) return
+    const i = view.bars.findLastIndex((c) => c.time <= t.time)
+    if (i < 0) return
+    const markers = createSeriesMarkers(view.series, [
+      {
+        time: stamp(view.bars[i].time),
+        position: 'belowBar',
+        shape: 'arrowUp',
+        color: '#ffc761',
+        text: t.side + ' ' + money(t.price),
+      },
+    ])
+    view.chart.timeScale().setVisibleLogicalRange({ from: i - 40, to: i + 12 })
+    return () => {
+      if (view.alive()) markers.detach()
+    }
+  }, [selected, book, view, symbol])
   const external = useLive((s) => (s.sharedSymbol === symbol ? s.external : undefined))
   const c = cross ?? view?.bars.at(-1)
   return (
@@ -210,7 +232,7 @@ export function Chart({ ctx, left, right }: { ctx: Context; left: () => void; ri
         {!!external?.length && (
           <button onClick={() => useLive.setState({ external: undefined })}>Hide shared</button>
         )}
-        <Studies items={items} base={ctx.base} />
+        <Studies allowed={ctx.exam?.indicators} items={items} base={ctx.base} />
         {ctx.user.role !== 'student' && view && (
           <button
             onClick={() =>
@@ -236,7 +258,7 @@ export function Chart({ ctx, left, right }: { ctx: Context; left: () => void; ri
         <strong>{symbol}</strong>
         {q && (
           <>
-            <b className={tone(q.price - q.prev)}>₹{price(q.price)}</b>
+            <b className={tone(q.price - q.prev)}>{money(q.price)}</b>
             <span className="muted">{frameName(frame)} · SIM</span>
           </>
         )}
@@ -244,10 +266,10 @@ export function Chart({ ctx, left, right }: { ctx: Context; left: () => void; ri
           <span className="ohlc">
             {(['open', 'high', 'low', 'close'] as const).map((k) => (
               <span key={k}>
-                {k[0].toUpperCase()} <b className={tone(c.close - c.open)}>{price(c[k])}</b>{' '}
+                {k[0].toUpperCase()} <b className={tone(c.close - c.open)}>{money(c[k])}</b>{' '}
               </span>
             ))}
-            V {c.volume.toLocaleString('en-IN')}
+            V {c.volume.toLocaleString((ctx.room.region ?? india).locale)}
           </span>
         )}
       </div>
@@ -255,6 +277,7 @@ export function Chart({ ctx, left, right }: { ctx: Context; left: () => void; ri
         <div className="canvas" ref={host} />
         {view?.alive() && view.frame === frame && run && (
           <Overlay
+            money={money}
             external={external}
             key={symbol + frame + run}
             view={view}

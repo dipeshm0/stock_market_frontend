@@ -1,0 +1,134 @@
+.modal:has(.training-table),
+.modal:has(.exam-editor) {
+  width: min(1060px, 96vw);
+}
+.training-table {
+  overflow: auto;
+  flex-shrink: 0;
+}
+.training-table table {
+  width: 100%;
+  font-size: 13px;
+  white-space: nowrap;
+  text-align: left;
+}
+.training-table td,
+.training-table th {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.training-card,
+.finding {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  padding: 15px;
+}
+.training-card h4 {
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.modal summary {
+  cursor: pointer;
+  padding: 8px 0;
+  color: #b8cdf0;
+}
+.modal .fields {
+  margin-block: 6px;
+}
+.modal progress {
+  accent-color: var(--brand);
+}
+.workspace .watchrow {
+  grid-template-columns: 1fr 28px minmax(78px, auto) 53px;
+}
+.workspace .heads {
+  grid-template-columns: 1fr 82px 53px;
+}
+@media (max-width: 1150px) {
+  .workspace .watchrow:not(.heads) {
+    grid-template-columns: 1fr 0 minmax(78px, auto) 53px;
+  }
+  .clock em {
+    display: none;
+  }
+}
+@media (max-width: 530px) {
+  .workspace header .brand {
+    display: none;
+  }
+  .workspace header .room {
+    max-width: 27vw;
+  }
+  .modal {
+    padding: 14px;
+  }
+}
+
+.exam-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  white-space: normal;
+}
+.exam-row b {
+  font-size: 16px;
+  color: white;
+}
+.exam-strip {
+  padding: 6px 14px;
+  font-size: 13px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  gap: 18px;
+}
+.exam-strip button {
+  margin-left: auto;
+}
+.exam-workspace header > button:first-child {
+  max-width: 20vw;
+  overflow: hidden;
+  justify-content: start;
+}
+.pre {
+  white-space: pre-wrap;
+}
+@media (max-width: 900px) {
+  .exam-strip {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .exam-workspace header button {
+    font-size: 12px;
+  }
+  .exam-workspace .summary {
+    justify-content: space-around;
+  }
+  .exam-workspace .summary .clock {
+    display: none;
+  }
+}
+
+.exam-card .stat {
+  border-bottom: 1px solid var(--line);
+  padding-block: 10px;
+  white-space: normal;
+}
+.exam-card .stat:nth-last-child(-n + 4) {
+  grid-column: 1/-1;
+}
+.exam-card .stat b {
+  white-space: normal;
+}
+.exam-card {
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+}
+@media print {
+  .workspace:has(.exam-card) > main {
+    display: none !important;
+  }
+  .exam-card {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

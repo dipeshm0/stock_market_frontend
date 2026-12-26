@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { avg } from './contracts/book'
-import { exchangeTime } from './contracts/candles'
-import { useBalance, useLive, type Context, money, tone } from './live'
+import { format } from './contracts/region'
+import { useBalance, useLive, type Context, tone } from './live'
 import { sendOrder } from './Ticket'
 export function Activity({ room, base, edit }: Context & { edit: () => void }) {
+  const { money, price, time: exchangeTime } = format(room.region)
   const book = useLive((s) => s.book),
     live = useLive((s) => s.live),
     v = useBalance(room),
@@ -98,6 +99,21 @@ export function Activity({ room, base, edit }: Context & { edit: () => void }) {
                   <td>
                     {o.status === 'pending' && (
                       <>
+                        {o.oco && o.type === 'Stop market' && o.trigger && (
+                          <button
+                            onClick={() => {
+                              const amount = prompt('Protective stop for ' + o.symbol, price(o.trigger!))
+                              if (amount)
+                                void sendOrder(base, {
+                                  action: 'protect',
+                                  id: o.id,
+                                  trigger: Math.round(+amount * 100),
+                                })
+                            }}
+                          >
+                            Adjust stop
+                          </button>
+                        )}
                         {!o.oco && (
                           <button
                             onClick={() => {

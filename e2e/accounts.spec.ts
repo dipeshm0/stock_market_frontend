@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { openDestination } from './settings'
 import { randomUUID } from 'node:crypto'
 
 test('admin adds, edits, deactivates and deletes teachers and students', async ({ page }) => {
@@ -7,9 +8,7 @@ test('admin adds, edits, deactivates and deletes teachers and students', async (
   await page.getByPlaceholder('you@institute.edu').fill('admin@tickroom.test')
   await page.getByPlaceholder('Enter password').fill(process.env.TICKROOM_E2E_KEY!)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await page.getByTitle('Workspace settings').click()
-  const modal = page.getByRole('dialog', { name: 'Workspace settings' })
-  await modal.getByRole('button', { name: 'Accounts', exact: true }).click()
+  const modal = await openDestination(page, 'Workspace', 'Accounts')
   await expect(modal.getByRole('article')).toHaveCount(2)
   await expect(modal.getByText('admin@tickroom.test')).toHaveCount(0)
   await modal

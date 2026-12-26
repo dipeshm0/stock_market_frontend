@@ -49,10 +49,12 @@ Playwright starts Vite at http://127.0.0.1:5187 and connects directly to `E2E_BA
 
 * **Cloudflare Pages** — Set the project root to this directory, the build command to `npm run build` and the output to `dist`. Configure the two production build variables above and attach the custom hostname `app.example.org`. [Pages provides SPA fallback](https://developers.cloudflare.com/pages/configuration/serving-pages/) when no top-level 404 page exists.
 * **Vercel** — Use the Vite preset and the same settings. [SPA rewrites](https://vercel.com/docs/frameworks/frontend/vite) are in `vercel.json`.
-* **Netlify** — `netlify.toml` defines the build, publish directory and [history fallback](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/).
+* **Netlify** — `netlify.toml` defines the build, publish directory and [history fallback](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/). The two public URLs under `[context.production.environment]` override matching Netlify UI settings for production builds. When the API hostname changes, update both values there and rebuild. For a manual upload, supply those same build variables locally before building `dist/`.
 * **Other hosts** — Serve assets directly and rewrite unknown navigation paths to `/index.html` with HTTP 200. Verify a direct visit and refresh at `/dashboard`.
 
-Keep the browser at `https://app.example.org` and the API at `https://api.example.org` under one registrable domain. Use the exact browser origin in the server's FRONTEND_URL. Unrelated provider hostnames break the existing Strict cookie flow. A second option is the same-origin Linux VPS configuration in `deploy/nginx.conf`. Set both Vite variables to empty strings before building, copy the contents of dist to /srv/tickroom, set the server name and certificate paths, and proxy to the local API. Nginx handles the WebSocket upgrade and SPA fallback. Keep port 5000 private behind the proxy.
+Use the exact browser origin in the server's FRONTEND_URL. For Netlify and Render on separate sites, use the same HTTPS API host for both Vite variables. The production API uses [partitioned cookies](https://web.dev/articles/partitioned-cookies) for cross-site browser requests. For the widest browser support, use same-site HTTPS subdomains such as `https://app.example.org` and `https://api.example.org`.
+
+For a same-origin Linux VPS, see `deploy/nginx.conf`. Set both Vite variables to empty strings before building, copy the contents of dist to /srv/tickroom, set the server name and certificate paths, and proxy to the local API. Nginx handles the WebSocket upgrade and SPA fallback. Keep port 5000 private behind the proxy.
 
 ## Troubleshooting
 

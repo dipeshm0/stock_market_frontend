@@ -7,10 +7,12 @@ import { client, api, notify, useData } from './api'
 export function Overlay({
   view,
   path,
+  money,
   external = [],
 }: {
   view: ChartView
   path: string
+  money: (n: number) => string
   external?: Drawing[]
 }) {
   const query = useData<Drawing[]>(path)
@@ -129,7 +131,7 @@ export function Overlay({
           return (
             <>
               {line(0, y, width, y)}
-              {label(6, y - 4, d.points[0].price.toFixed(2))}
+              {label(6, y - 4, money(d.points[0].price * 100))}
             </>
           )
         case 'Vertical':
@@ -160,7 +162,7 @@ export function Overlay({
               {label(
                 x,
                 y - 4,
-                '2:1 · ' + Math.abs(d.points[0].price - d.points.at(-1)!.price).toFixed(2) + ' risk'
+                '2:1 · ' + money(Math.abs(d.points[0].price - d.points.at(-1)!.price) * 100) + ' risk'
               )}
             </>
           )
@@ -171,7 +173,7 @@ export function Overlay({
           return (
             <>
               {line()}
-              {label(x, y - 4, k.toFixed(2) + ' (' + ((k / p) * 100).toFixed(2) + '%)')}
+              {label(x, y - 4, money(k * 100) + ' (' + ((k / p) * 100).toFixed(2) + '%)')}
             </>
           )
         }

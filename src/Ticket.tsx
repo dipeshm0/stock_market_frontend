@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { ArrowDownRight, ArrowUpRight, ShieldCheck, X } from 'lucide-react'
 import { fee, types, type Ticket as OrderInput, type Book } from './contracts/book'
-import { useLive, useBalance, money, price, type Context } from './live'
+import { format, india, digits } from './contracts/region'
+import { useLive, useBalance, type Context } from './live'
 import { api, notify } from './api'
 export async function sendOrder(base: string, payload: object) {
   const run = useLive.getState().live?.id
   try {
-    const book = await api<Book>(base + '/orders', 'POST', { ...payload, run })
+    const book = await api<Book>(base + '/orders', 'POST', { ...payload, run, key: crypto.randomUUID() })
     if (run === book.run) useLive.setState({ book })
     return true
   } catch (e) {
@@ -14,7 +15,10 @@ export async function sendOrder(base: string, payload: object) {
     return false
   }
 }
-export function Ticket({ room, base, close }: Context & { close: () => void }) {
+export function Ticket({ room, base, close, exam }: Context & { close: () => void }) {
+  const { money, price } = format(room.region),
+    unit = digits(room.region) ? '.01' : '1',
+    currency = (room.region ?? india).currency
   const live = useLive((s) => s.live),
     symbol = useLive((s) => s.symbol),
     existing = useLive((s) => s.ticket),
@@ -31,8 +35,8 @@ export function Ticket({ room, base, close }: Context & { close: () => void }) {
     set(undefined)
     form.current?.reset()
     choose(existing?.side ?? 'Buy')
-    kind(existing?.type ?? 'Market')
-    size(String(existing?.qty ?? 10))
+    kind(existing?.type ?? exam?.orderTypes[0] ?? 'Market')
+    size(String(existing?.qty ?? Math.max(room.region?.minQty ?? 1, Math.min(10, room.maxQty))))
     at(existing?.limit ? price(existing.limit) : '')
   }, [symbol, existing, live?.id])
   const buy = side === 'Buy',
@@ -51,9 +55,9 @@ export function Ticket({ room, base, close }: Context & { close: () => void }) {
           key={k}
           name={k}
           type="number"
-          min=".01"
-          step=".01"
-          placeholder="₹ 0.00"
+          min={unit}
+          step={unit}
+          placeholder={currency}
           defaultValue={existing?.[k] ? price(existing[k]!) : ''}
           required={required}
         />
@@ -119,7 +123,7 @@ export function Ticket({ room, base, close }: Context & { close: () => void }) {
           <label>
             Order type
             <select value={type} onChange={(e) => kind(e.target.value as typeof type)}>
-              {types.map((t) => (
+              {(exam?.orderTypes ?? types).map((t) => (
                 <option key={t}>{t}</option>
               ))}
             </select>
@@ -150,9 +154,9 @@ export function Ticket({ room, base, close }: Context & { close: () => void }) {
                 name="limit"
                 required
                 type="number"
-                step=".01"
-                min=".01"
-                placeholder="₹ 0.00"
+                step={unit}
+                min={unit}
+                placeholder={currency}
                 value={limit}
                 onChange={(e) => at(e.target.value)}
               />
