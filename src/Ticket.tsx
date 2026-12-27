@@ -30,13 +30,22 @@ export function Ticket({ room, base, close, exam }: Context & { close: () => voi
     [review, set] = useState<OrderInput>(),
     [busy, wait] = useState(false)
   const [limit, at] = useState('')
+  const lot = room.region?.lot ?? 1
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
     set(undefined)
     form.current?.reset()
     choose(existing?.side ?? 'Buy')
     kind(existing?.type ?? exam?.orderTypes[0] ?? 'Market')
-    size(String(existing?.qty ?? Math.max(room.region?.minQty ?? 1, Math.min(10, room.maxQty))))
+    size(
+      String(
+        existing?.qty ??
+          Math.min(
+            Math.floor(room.maxQty / lot),
+            Math.ceil(Math.max(room.region?.minQty ?? 1, Math.min(10, room.maxQty)) / lot)
+          ) * lot
+      )
+    )
     at(existing?.limit ? price(existing.limit) : '')
   }, [symbol, existing, live?.id])
   const buy = side === 'Buy',
@@ -45,8 +54,9 @@ export function Ticket({ room, base, close, exam }: Context & { close: () => voi
     px = (isLimit && limit ? Math.round(+limit * 100) : buy ? q?.ask : q?.bid) ?? 0
   const pos = useLive((s) => s.book?.positions.find((p) => p.symbol === symbol)?.qty ?? 0)
   const opening = Math.max(0, +qty - Math.max(0, buy ? -pos : pos)),
-    estimate = fee(room, px * +qty)
-  const allowed = connected && live?.status === 'running' && !!q
+    estimate = fee(room, px * +qty * (room.region?.multiplier ?? 1))
+  const marginCall = useLive((s) => s.book?.marginCall)
+  const allowed = !q?.halted && connected && live?.status === 'running' && !!q
   function field(k: 'trigger' | 'stop' | 'target' | 'trail', label: string, required = true) {
     return (
       <label>
@@ -73,6 +83,8 @@ export function Ticket({ room, base, close, exam }: Context & { close: () => voi
           <X />
         </button>
       </div>
+      {q?.halted && <strong role="status">Trading halted</strong>}
+      {marginCall && <strong role="alert">Margin call · review exposure</strong>}
       <div className="sides">
         {(['Buy', 'Sell'] as const).map((s) => (
           <button
@@ -131,18 +143,19 @@ export function Ticket({ room, base, close, exam }: Context & { close: () => voi
           <label>
             Quantity
             <div className="field step">
-              <button type="button" onClick={() => size(String(Math.max(1, +qty - 1)))}>
+              <button type="button" onClick={() => size(String(Math.max(lot, +qty - lot)))}>
                 −
               </button>
               <input
                 type="number"
-                min="1"
+                min={lot}
+                step={lot}
                 max={room.maxQty}
                 required
                 value={qty}
                 onChange={(e) => size(e.target.value)}
               />
-              <button type="button" onClick={() => size(String(+qty + 1))}>
+              <button type="button" onClick={() => size(String(+qty + lot))}>
                 +
               </button>
             </div>
@@ -173,7 +186,10 @@ export function Ticket({ room, base, close, exam }: Context & { close: () => voi
         </fieldset>
         <div className="costs">
           <p>
-            Required capital<b>{money(Math.ceil(opening * px * (buy ? 1 : room.margin)))}</b>
+            Required capital
+            <b>
+              {money(Math.ceil(opening * px * (room.region?.multiplier ?? 1) * (buy ? 1 : room.margin)))}
+            </b>
           </p>
           <p>
             Est. charges<b>{money(estimate)}</b>

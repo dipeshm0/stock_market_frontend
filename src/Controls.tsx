@@ -91,7 +91,7 @@ export function Controls({ base, room }: Context) {
         <SlidersHorizontal />
         Scenario
       </h4>
-      {!!scenarios.data?.length && (
+      {!!scenarios.data?.filter((s) => !s.config.lessons).length && (
         <select
           aria-label="Saved scenarios"
           value=""
@@ -104,11 +104,14 @@ export function Controls({ base, room }: Context) {
           <option value="" disabled>
             Load saved scenario
           </option>
-          {scenarios.data.map((s, i) => (
-            <option key={s.name} value={i}>
-              {s.name}
-            </option>
-          ))}
+          {scenarios.data.map(
+            (s, i) =>
+              !s.config.lessons && (
+                <option key={s.name} value={i}>
+                  {s.name}
+                </option>
+              )
+          )}
         </select>
       )}
       <select

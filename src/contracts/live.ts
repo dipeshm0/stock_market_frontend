@@ -9,6 +9,8 @@ export interface Snapshot {
   speed: number
   status: Status
   quotes: Quote[]
+  news?: string[]
+  review?: string[]
 }
 export type Update = Snapshot & { bars: Record<string, Candle[]> }
 export type RunInfo = {

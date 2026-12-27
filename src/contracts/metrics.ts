@@ -1,5 +1,24 @@
 import { value, type Book } from './book'
 import type { Room, Quote } from './contracts'
+export function breakdown(b: Book, label: (fill: Book['trades'][number]) => string | undefined) {
+  const rows = new Map<
+    string,
+    { key: string; fills: number; closed: number; wins: number; realized: number }
+  >()
+  for (const t of b.trades) {
+    const key = label(t)
+    if (!key) continue
+    const row = rows.get(key) ?? { key, fills: 0, closed: 0, wins: 0, realized: 0 }
+    row.fills++
+    row.realized += (t.pnl ?? 0) - (t.fee ?? 0)
+    if (t.closed) {
+      row.closed++
+      if (t.pnl > 0) row.wins++
+    }
+    rows.set(key, row)
+  }
+  return [...rows.values()]
+}
 export function metrics(b: Book, r: Room, q: Quote[], weight: number) {
   const v = value(b, r, q)
   const closed = b.trades.filter((t) => t.closed > 0)
@@ -10,6 +29,7 @@ export function metrics(b: Book, r: Room, q: Quote[], weight: number) {
   const averageWin = gain / (winners.length || 1),
     averageLoss = loss / (losers.length || 1)
   const entries = b.trades.filter((t) => t.closed < t.qty)
+  const ratios = entries.flatMap((t) => (t.ratio != null && Number.isFinite(t.ratio) ? [t.ratio] : []))
   const stops = entries.filter((t) => t.protected).length / (entries.length || 1)
   const turnover = b.trades.length / r.maxTrades
   const overtrading = turnover >= 0.8
@@ -20,6 +40,14 @@ export function metrics(b: Book, r: Room, q: Quote[], weight: number) {
   return {
     ...v,
     initial: b.initial,
+    grossProfit: gain,
+    closed: closed.length,
+    costs: b.fees,
+    averagePlanRatio: ratios.length ? ratios.reduce((sum, x) => sum + x, 0) / ratios.length : null,
+    expectancy: closed.length >= 2 ? (gain - loss) / closed.length : null,
+    utilization: v.equity > 0 ? (v.used + v.reserved) / v.equity : null,
+    riskScore: b.monitor?.entries ? (100 * b.monitor.safe) / b.monitor.entries : null,
+    byInstrument: breakdown(b, (t) => t.symbol),
     netReturn,
     trades: b.trades.length,
     wins: winners.length,
@@ -47,6 +75,8 @@ export type Row = {
   blocked: boolean
   share: boolean
   book: Book
+  scenarios?: ReturnType<typeof breakdown>
+  timeframes?: ReturnType<typeof breakdown>
   summary: Summary
   notes: Entry[]
 }

@@ -61,7 +61,7 @@ export function Activity({ room, base, edit }: Context & { edit: () => void }) {
             <tbody>
               {book?.positions.map((p) => {
                 const px = live?.quotes.find((q) => q.symbol === p.symbol)?.price ?? 0,
-                  pnl = (px - avg(p)) * p.qty
+                  pnl = (px - avg(p)) * p.qty * (room.region?.multiplier ?? 1)
                 return (
                   <tr key={p.symbol}>
                     <td>{p.symbol}</td>

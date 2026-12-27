@@ -1,5 +1,15 @@
 import { z } from 'zod'
 export const categories = [
+  'Premature entry',
+  'Late entry',
+  'Against plan',
+  'Unconfirmed entry',
+  'Failed break entry',
+  'Invalidated entry',
+  'News restriction',
+  'Premature exit',
+  'Position sizing',
+  'Repeated rejections',
   'Overtrading',
   'Re-entry after loss',
   'Missing stop',
@@ -29,6 +39,13 @@ const percent = z.number().positive().max(1000),
   count = z.int().positive().max(10000)
 export const rules = z
   .object({
+    earliest: z.int().min(0).max(86400).default(0),
+    latest: z.int().min(0).max(86400).default(0),
+    minHold: z.int().min(0).max(86400).default(0),
+    planSide: z.enum(['Either', 'Buy', 'Sell']).default('Either'),
+    breakoutPlan: z.boolean().default(false),
+    avoidNews: z.boolean().default(false),
+    plannedQty: z.int().min(0).max(1000000).default(0),
     riskPct: percent.default(1),
     minReward: z.number().min(0).max(100).default(2),
     slippageBps: z.int().min(0).max(500).default(0),
@@ -84,6 +101,8 @@ export type Flag = {
   review: (typeof reviews)[number]
   feedback: string
   action: Action
+  confidence?: 'Observed' | 'Potential'
+  scoreImpact?: number
   evidence: Record<string, number | string | null>
   region?: import('./region').Region
 }

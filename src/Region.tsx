@@ -6,6 +6,7 @@ import {
   zones,
   india,
   preset,
+  profiles,
   format,
   validZone,
   profile,
@@ -110,6 +111,52 @@ export function MarketFields({
           />
         </label>
       </div>
+      <details>
+        <summary>Educational execution assumptions</summary>
+        <p>These are classroom settings. Verify venue rules separately. Zero disables a restriction.</p>
+        <div className="fields">
+          {(
+            [
+              ['lot', 'Lot size'],
+              ['multiplier', 'Contract multiplier'],
+              ['latency', 'Latency (ms)'],
+              ['exchangeBps', 'Exchange fee (bps)'],
+              ['taxBps', 'Tax (bps)'],
+              ['maintenance', 'Liquidation (% of margin)'],
+              ['circuit', '60s halt after move (%)'],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key}>
+              {label}
+              <input
+                type="number"
+                min={['lot', 'multiplier'].includes(key) ? 1 : 0}
+                value={m[key] ?? ''}
+                onChange={(e) => update({ [key]: e.target.value === '' ? undefined : +e.target.value })}
+              />
+            </label>
+          ))}
+          <label>
+            Holidays (ISO dates separated by commas)
+            <input
+              value={m.holidays?.join(',') ?? ''}
+              onChange={(e) =>
+                update({
+                  holidays: e.target.value ? e.target.value.split(',').map((x) => x.trim()) : [],
+                })
+              }
+            />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={m.partial ?? false}
+              onChange={(e) => update({ partial: e.target.checked })}
+            />{' '}
+            Depth-limited entry fills
+          </label>
+        </div>
+      </details>
       <div className="row wrap">
         Trading days{' '}
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
@@ -186,7 +233,7 @@ export function International({ brand, stocks }: { brand: Branding; stocks: Stoc
             change(p.capital)
           }}
         >
-          {['Indian', 'US', 'UAE', 'UK', 'Australian', 'Singapore', 'Custom'].map((x) => (
+          {profiles.map((x) => (
             <option key={x} value={x}>
               {x} Market
             </option>

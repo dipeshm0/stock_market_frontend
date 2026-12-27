@@ -10,6 +10,7 @@ import {
 } from './contracts/exam'
 import { currencies, wall, india } from './contracts/region'
 import { names } from './contracts/analysis'
+import { AssessmentEditor } from './Assessment'
 import { kinds } from './contracts/scenario'
 import { types } from './contracts/book'
 import type { User } from './contracts/contracts'
@@ -197,6 +198,7 @@ export function ExamEditor({ ctx, exam, done }: { ctx: Context; exam?: ExamView;
           </label>
         ))}
       </div>
+      <AssessmentEditor base={base} value={v} update={update} />
       <details>
         <summary>Market conditions and permitted tools</summary>
         <div className="fields">

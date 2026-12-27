@@ -3,6 +3,12 @@ import { actions, categories, standard, type Rules } from './contracts/rules'
 import type { Room } from './contracts/contracts'
 import { save } from './api'
 export const labels = {
+  earliest: 'First entry (seconds from open)',
+  latest: 'Last entry (seconds, 0 off)',
+  minHold: 'Planned hold (seconds)',
+  plannedQty: 'Planned quantity (0 off)',
+  breakoutPlan: 'Require two breakout closes',
+  avoidNews: 'Avoid synthetic events',
   riskPct: 'Risk per entry (%)',
   minReward: 'Minimum reward / risk',
   slippageBps: 'Estimated slippage (bps)',
@@ -43,11 +49,22 @@ export function RuleFields({
 }) {
   return (
     <>
+      <label>
+        Assigned side
+        <select
+          value={value.planSide ?? 'Either'}
+          onChange={(e) => onChange({ ...value, planSide: e.target.value as Rules['planSide'] })}
+        >
+          {['Either', 'Buy', 'Sell'].map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      </label>
       <div className="fields">
         {(Object.keys(labels) as (keyof typeof labels)[]).map((k) => (
           <label key={k}>
             {labels[k]}
-            {typeof value[k] === 'boolean' ? (
+            {typeof standard[k] === 'boolean' ? (
               <input
                 type="checkbox"
                 checked={!!value[k]}
@@ -57,7 +74,7 @@ export function RuleFields({
               <input
                 type="number"
                 step="any"
-                value={Number(value[k])}
+                value={Number(value[k] ?? standard[k])}
                 onChange={(e) => onChange({ ...value, [k]: +e.target.value })}
               />
             )}
@@ -82,6 +99,7 @@ export function RuleFields({
                 }
               >
                 {actions
+                  .filter((a) => !['Premature exit', 'Repeated rejections'].includes(k) || a === 'Warn')
                   .filter((a) => exam || ['Warn', 'Reject'].includes(a))
                   .map((a) => (
                     <option key={a}>{a}</option>

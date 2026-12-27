@@ -4,6 +4,7 @@ import { useLive, useBalance, type Context } from './live'
 import type { User, Room } from './contracts/contracts'
 import { criteria, type ExamView, type Marks } from './contracts/exam'
 import { format, india } from './contracts/region'
+import { Tasks } from './Assessment'
 import { ExamEditor } from './ExamEditor'
 import { Summary, Terminal } from './Terminal'
 import { Modal } from './Manage'
@@ -289,6 +290,7 @@ export function ExamTerminal({
   const m = useLive((s) => s.book?.monitor),
     v = useBalance(x?.market ?? room)
   const [show, set] = useState(false)
+  const [tasks, openTasks] = useState(false)
   if (!x?.market || a?.state !== 'Trading')
     return (
       <div className="welcome">
@@ -328,6 +330,7 @@ export function ExamTerminal({
       </header>
       <div className="exam-strip row wrap">
         <b>Attempt {a.number}</b>
+        {!!x.taskCount && <button onClick={() => openTasks(true)}>Tasks ({x.taskCount})</button>}
         <span>{x.maxTrades - (m?.entries ?? 0)} entries left</span>
         <span>Max loss {money(x.market.maxLoss)}</span>
         <span>Combined risk {risk}</span>
@@ -335,6 +338,11 @@ export function ExamTerminal({
           {m?.violations.length ?? 0} {m?.violations.length === 1 ? 'flag' : 'flags'} · rules
         </button>
       </div>
+      {tasks && (
+        <Modal title="Examination tasks" close={() => openTasks(false)}>
+          <Tasks base={base} />
+        </Modal>
+      )}
       <Terminal ctx={{ room: x.market, user, base, exam: x, attempt }} />
       {show && (
         <Modal title="Examination rules" close={() => set(false)}>

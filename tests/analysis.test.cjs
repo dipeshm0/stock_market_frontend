@@ -40,3 +40,12 @@ test('VWAP and daily candles reset at local midnight on a DST transition', () =>
   expect(aggregate(rows, 86400, rows[0].time, 'America/New_York').map((x) => x.volume)).toEqual([1, 2])
   expect(aggregate(rows, 86400, rows[0].time, 'Asia/Kolkata').map((x) => x.volume)).toEqual([3])
 })
+
+test('weighted, flow, channel, profile and swing studies use observed prices and volume', () => {
+  expect(series('WMA')[0][2]).toBeCloseTo(14 / 6)
+  expect(series('Money Flow Index')[0][3]).toBe(100)
+  expect(series('Keltner Channels')[1][2]).toBeCloseTo(2 + 4 / 3)
+  expect(series('Volume Profile')[0][2]).toBeGreaterThan(2.9)
+  expect(series('Fibonacci Retracement')[2][2]).toBe(2)
+  expect(series('Fibonacci Extension')[1][2]).toBeCloseTo(4.236)
+})

@@ -196,10 +196,13 @@ export function AttemptReport({
   exam: ExamView
   staff: boolean
 }) {
-  const detail = useData<{ attempt: Attempt; book: Book; flags: Flag[]; name: string }>(
-    path,
-    staff && ['ACTIVE', 'PAUSED'].includes(x.status) ? 4000 : undefined
-  )
+  const detail = useData<{
+    attempt: Attempt
+    book: Book
+    flags: Flag[]
+    name: string
+    review?: { topic: string; prompt: string; answer: string; response: string; explanation: string }[]
+  }>(path, staff && ['ACTIVE', 'PAUSED'].includes(x.status) ? 4000 : undefined)
   const brand = useBrand().data
   const [override, toggle] = useState(false)
   if (!detail.data || !brand) return <p>{detail.error?.message ?? 'Loading attempt…'}</p>
@@ -208,6 +211,17 @@ export function AttemptReport({
   const rows = a.score
     ? {
         ...report(x, a, name),
+        ...(a.score.tasks
+          ? {
+              'Task accuracy': a.score.tasks.correct + ' / ' + a.score.tasks.count,
+              ...Object.fromEntries(
+                Object.entries(a.score.tasks.byTopic).map(([topic, v]) => [
+                  topic + ' accuracy',
+                  v.correct + ' / ' + v.count,
+                ])
+              ),
+            }
+          : {}),
         'Review flags': flags.map((f) => f.category + ' · ' + f.review).join(', ') || 'None',
         Improvement:
           [...new Set(flags.filter((f) => f.review !== 'False positive').map((f) => f.suggestion))].join(
@@ -240,6 +254,16 @@ export function AttemptReport({
           </div>
         )}
       </div>
+      {detail.data.review?.map((t, i) => (
+        <details key={i}>
+          <summary>
+            {t.topic} · {t.prompt}
+          </summary>
+          <p>Response · {t.response}</p>
+          <p>Answer · {t.answer}</p>
+          <p>{t.explanation}</p>
+        </details>
+      ))}
       {rows && (
         <div className="metrics exam-card">
           {Object.entries(rows).map(([k, v]) => (

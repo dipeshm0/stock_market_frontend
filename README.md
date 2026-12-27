@@ -1,5 +1,13 @@
 # Tickroom frontend
 
+## Market simulation
+
+Open the book icon in the workspace header. Search the pattern library, compare synthetic examples, advance a private practice replay or try a random exercise in a category. The chart uses the installed lightweight-charts library and locally calculated studies. A session review appears after an instructor releases completed exercises. There is no connection to a live broker.
+
+Teachers can build scheduled sequences, save and clone classroom templates, trigger synthetic events and scan completed candles. Playback, step, restart, reset and replay remain in Market controls. To assess a sequence, open Create Examination and expand Scenario sequence and identification tasks. Load a template or completed replay. Students answer in Tasks from the examination terminal. Optional execution settings and holiday calendars are in the existing market profile forms.
+
+The API and frontend must ship with matching contract revisions. The companion backend includes docs/SIMULATION.md, docs/REGISTRY.md and docs/SIMULATION-PROGRESS.md with the full guide, inventory, test results and limitations. Browser coverage is in e2e/simulation.spec.ts.
+
 This directory is a standalone React, TypeScript, Vite and Tailwind application. Node.js 22.13.1 or a compatible newer LTS and npm are sufficient to build it. All commands here run in this directory. On Windows use `npm.cmd` if PowerShell blocks npm scripts.
 
 ## Install and run

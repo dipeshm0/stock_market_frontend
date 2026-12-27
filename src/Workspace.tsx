@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Mark } from './Login'
 import { useApp, client, useData, save, type Login } from './api'
 import { Fields, Manage, Modal } from './Manage'
@@ -8,13 +8,14 @@ import { Insights } from './Insights'
 import './training.css'
 import './settings.css'
 import { TradingRules } from './Rules'
-import { Settings, LogOut, ChevronDown } from 'lucide-react'
+import { BookOpen, Settings, LogOut, ChevronDown } from 'lucide-react'
 import { SettingsDrawer, settingsFor, useSettingsSelection } from './SettingsDrawer'
 import type { Room, Branding } from './contracts/contracts'
 import './terminal.css'
 import { Utilities } from './Reports'
 import './report.css'
 import { Summary, Terminal } from './Terminal'
+const Simulation = lazy(() => import('./Simulation').then((m) => ({ default: m.Simulation })))
 export default function Shell({ brand, login }: { brand: Branding; login: Login }) {
   const user = login.user,
     staff = user.role !== 'student'
@@ -78,6 +79,15 @@ export default function Shell({ brand, login }: { brand: Branding; login: Login 
         </select>
         {room && <Summary room={room} student={!staff} />}
         <div className="ml-auto row">
+          {room && (
+            <button
+              title="Market simulation"
+              aria-label="Market simulation"
+              onClick={() => open('simulation')}
+            >
+              <BookOpen />
+            </button>
+          )}
           {room && <Utilities ctx={{ user, room, base: '/rooms/' + room._id }} />}
           {groups.length > 0 && (
             <button
@@ -118,6 +128,11 @@ export default function Shell({ brand, login }: { brand: Branding; login: Login 
         </div>
       )}
 
+      {dialog === 'simulation' && room && (
+        <Suspense fallback={<div role="status">Opening market simulation…</div>}>
+          <Simulation ctx={{ room, user, base: '/rooms/' + room._id }} close={close} />
+        </Suspense>
+      )}
       {dialog === 'settings' && (
         <SettingsDrawer groups={groups} selected={selected} onDismiss={navigate} />
       )}

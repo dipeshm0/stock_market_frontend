@@ -76,6 +76,9 @@ export function Evidence({
       </summary>
       <div className="stack">
         <strong>{f.description}</strong>
+        <small>
+          {f.confidence} · {f.action} · {f.scoreImpact ?? 0} nominal discipline marks
+        </small>
         <p>
           {f.explanation !== f.description ? f.explanation + ' ' : ''}
           {f.suggestion}

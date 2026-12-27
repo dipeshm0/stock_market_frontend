@@ -53,9 +53,35 @@ export function validZone(zone: string) {
     return false
   }
 }
+export const profiles = [
+  'Indian',
+  'Indian indices',
+  'US',
+  'US indices',
+  'UAE',
+  'Malaysian',
+  'UK',
+  'European',
+  'Australian',
+  'Singapore',
+  'Forex',
+  'Commodities',
+  'Crypto',
+  'Futures',
+  'Custom',
+] as const
 export const regional = z
   .object({
-    preset: z.enum(['Indian', 'US', 'UAE', 'UK', 'Australian', 'Singapore', 'Custom']),
+    preset: z.enum(profiles),
+    holidays: z.array(z.iso.date()).max(366).optional(),
+    lot: z.int().min(1).max(100000).optional(),
+    multiplier: z.int().min(1).max(1000).optional(),
+    latency: z.int().min(0).max(60000).optional(),
+    partial: z.boolean().optional(),
+    maintenance: z.number().min(0).max(100).optional(),
+    circuit: z.number().min(0).max(100).optional(),
+    exchangeBps: z.int().min(0).max(500).optional(),
+    taxBps: z.int().min(0).max(500).optional(),
     country: z.string().trim().min(2).max(80),
     currency: z.enum(currencies),
     zone: z.string().max(80).refine(validZone, 'Choose an IANA timezone'),
@@ -109,6 +135,14 @@ export function preset(name: Region['preset']) {
       UK: ['United Kingdom', 'GBP', 'Europe/London', 'en-GB', '08:00', '16:30'],
       Australian: ['Australia', 'AUD', 'Australia/Sydney', 'en-AU', '10:00', '16:00'],
       Singapore: ['Singapore', 'SGD', 'Asia/Singapore', 'en-SG', '09:00', '17:00'],
+      'Indian indices': ['India', 'INR', 'Asia/Kolkata', 'en-IN', '09:15', '15:30'],
+      'US indices': ['United States', 'USD', 'America/New_York', 'en-US', '09:30', '16:00'],
+      Malaysian: ['Malaysia', 'MYR', 'Asia/Kuala_Lumpur', 'en-SG', '09:00', '17:00'],
+      European: ['Europe', 'EUR', 'Europe/Berlin', 'de-DE', '09:00', '17:00'],
+      Forex: ['Global', 'USD', 'UTC', 'en-US', '00:00', '23:59'],
+      Commodities: ['Global', 'USD', 'UTC', 'en-US', '08:00', '17:00'],
+      Crypto: ['Global', 'USD', 'UTC', 'en-US', '00:00', '23:59'],
+      Futures: ['Global', 'USD', 'UTC', 'en-US', '08:00', '17:00'],
       Custom: ['Custom', 'USD', 'UTC', 'en-US', '09:00', '17:00'],
     } as const
   )[name]
@@ -124,7 +158,7 @@ export function preset(name: Region['preset']) {
       close,
       date: name === 'US' ? 'MDY' : 'DMY',
       hour12: false,
-      weekdays: [1, 2, 3, 4, 5],
+      weekdays: name === 'Crypto' ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5],
       breaks: [],
       minQty: 1,
       volatility: 1,
@@ -216,6 +250,10 @@ export function wall(day: string, hhmm: string, zone: string) {
 }
 export function tradingDay(m: Region = india, ms = Date.now(), previous = false) {
   let t = Date.parse(civil(ms, m.zone) + 'T00:00Z') - (previous ? 86400000 : 0)
-  while (!m.weekdays.includes(new Date(t).getUTCDay())) t += previous ? -86400000 : 86400000
+  while (
+    !m.weekdays.includes(new Date(t).getUTCDay()) ||
+    m.holidays?.includes(new Date(t).toISOString().slice(0, 10))
+  )
+    t += previous ? -86400000 : 86400000
   return new Date(t).toISOString().slice(0, 10)
 }

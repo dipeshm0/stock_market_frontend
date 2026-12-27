@@ -1,3 +1,4 @@
+import { sequence, type Lesson } from './simulation'
 import { z } from 'zod'
 import { ticker, money, clock } from './contracts'
 export const presets = {
@@ -28,6 +29,7 @@ export const kinds = Object.keys(presets) as Kind[]
 const factor = z.number().min(0.1).max(10)
 export const scenario = z.object({
   kind: z.enum(kinds),
+  lessons: sequence.optional(),
   symbol: ticker.or(z.literal('*')).default('*'),
   target: money.optional(),
   move: z.number().min(-90).max(500).optional(),
@@ -42,5 +44,5 @@ export const scenario = z.object({
   end: clock.optional(),
 })
 export type Scenario = z.infer<typeof scenario>
-export type Event = Scenario & { at: number }
+export type Event = Scenario & { at: number; task?: Lesson; news?: boolean }
 export type Status = 'running' | 'paused' | 'ended'

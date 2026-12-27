@@ -2,6 +2,12 @@ import { tradingDate } from './candles'
 import { z } from 'zod'
 import { hex, type Candle } from './contracts'
 export const names = [
+  'WMA',
+  'Keltner Channels',
+  'Money Flow Index',
+  'Fibonacci Retracement',
+  'Fibonacci Extension',
+  'Volume Profile',
   'SMA',
   'EMA',
   'RSI',
@@ -36,6 +42,7 @@ export const study = z.object({
 })
 export type Study = z.infer<typeof study>
 export const oscillators: Name[] = [
+  'Money Flow Index',
   'RSI',
   'MACD',
   'Volume',
@@ -108,6 +115,46 @@ export function calculate(bars: Candle[], s: Study, zone?: string): number[][] {
     )
   const diff = (a: number[], b: number[]) => a.map((x, i) => x - b[i])
   switch (s.name) {
+    case 'WMA':
+      return [roll(c, n, (x) => x.reduce((a, y, i) => a + y * (i + 1), 0) / ((n * (n + 1)) / 2))]
+    case 'Keltner Channels': {
+      const center = ema(c),
+        width = wilder(tr()).map((x) => k * x)
+      return [center, center.map((x, i) => x + width[i]), diff(center, width)]
+    }
+    case 'Money Flow Index': {
+      const flow = tp.map((x, i) => (i ? Math.sign(x - tp[i - 1]) * v[i] * x : NaN))
+      return [
+        roll(flow, n, (x) => {
+          const total = sum(x.map(Math.abs))
+          return total ? (100 * sum(x.map((y) => Math.max(0, y)))) / total : total === 0 ? 50 : NaN
+        }),
+      ]
+    }
+    case 'Fibonacci Retracement':
+    case 'Fibonacci Extension': {
+      const hi = high(),
+        lo = low()
+      const ratios =
+        s.name === 'Fibonacci Extension' ? [1.272, 1.618, 2.618] : [0.236, 0.382, 0.5, 0.618]
+      return ratios.map((r) => hi.map((x, i) => lo[i] + (x - lo[i]) * r))
+    }
+    case 'Volume Profile': {
+      // Rolling point of control, allocating each bar's volume to its typical-price bin.
+      const hi = high(),
+        lo = low()
+      return [
+        tp.map((x, i) => {
+          if (i < n - 1) return NaN
+          const width = (hi[i] - lo[i]) / 24
+          if (!width) return x
+          const bins = Array<number>(24).fill(0)
+          for (let j = i - n + 1; j <= i; j++)
+            bins[Math.min(23, Math.floor((tp[j] - lo[i]) / width))] += v[j]
+          return lo[i] + (bins.indexOf(Math.max(...bins)) + 0.5) * width
+        }),
+      ]
+    }
     case 'SMA':
       return [sma(c)]
     case 'EMA':

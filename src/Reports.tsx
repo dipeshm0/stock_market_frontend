@@ -25,11 +25,17 @@ function cells(r: Row) {
     Exposure: money(s.exposure),
     Realised: money(s.realized),
     Unrealised: money(s.unrealized),
+    'Gross profit': money(s.grossProfit),
     'Gross loss': money(s.loss),
+    'Trading costs': money(s.costs),
+    'Gross expectancy / close': s.expectancy == null ? 'Insufficient closes' : money(s.expectancy),
+    'Planned reward / risk': s.averagePlanRatio?.toFixed(2) ?? '—',
+    'Capital utilization': s.utilization == null ? '—' : pct(s.utilization * 100),
+    'Risk compliance': s.riskScore == null ? '—' : pct(s.riskScore),
     Trades: s.trades,
     Wins: s.wins,
     Losses: s.losses,
-    'Win rate': pct(100 * s.winRate),
+    'Win rate': s.closed ? pct(100 * s.winRate) : '—',
     'Avg win': money(s.averageWin),
     'Avg loss': money(s.averageLoss),
     'Profit factor': s.profitFactor?.toFixed(2) ?? '—',
@@ -94,6 +100,40 @@ function Detail({ row }: { row: Row }) {
           </div>
         ))}
       </div>
+      {(
+        [
+          ['Instrument', row.summary.byInstrument],
+          ['Completed exercise', row.scenarios],
+          ['Exercise timeframe', row.timeframes],
+        ] as const
+      ).map(([label, rows]) =>
+        rows?.length ? (
+          <div key={label} className="training-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>{label}</th>
+                  <th>Fills</th>
+                  <th>Closes</th>
+                  <th>Wins</th>
+                  <th>Realized after fees</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.key}>
+                    <td>{r.key}</td>
+                    <td>{r.fills}</td>
+                    <td>{r.closed}</td>
+                    <td>{r.wins}</td>
+                    <td>{money(r.realized)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null
+      )}
       <h4>Equity curve</h4>
       <Curve row={row} />
       <h4>Holdings</h4>

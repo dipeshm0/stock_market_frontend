@@ -32,6 +32,8 @@ export interface Order extends Ticket {
   oco?: string
   activated?: boolean
   reason?: string
+  due?: number
+  parent?: string
   reserve: number
 }
 export interface Position {
@@ -47,6 +49,7 @@ export interface Fill {
   price: number
   time: number
   fee: number
+  multiplier?: number
   pnl: number
   closed: number
   protected: boolean
@@ -69,6 +72,7 @@ export interface Book {
   equity: [number, number][]
   monitor?: import('./rules').Monitor
   requests?: string[]
+  marginCall?: boolean
   blocked: boolean
 }
 export function account(run: string, user: string, initial: number): Book {
@@ -89,7 +93,13 @@ export function account(run: string, user: string, initial: number): Book {
 }
 export function fee(r: Room, value: number) {
   const unit = r.region?.currency === 'JPY' ? 100 : 1
-  return r.brokerage + unit * Math.round((value * r.bps) / (10000 * unit))
+  return (
+    r.brokerage +
+    [r.bps, r.region?.exchangeBps ?? 0, r.region?.taxBps ?? 0].reduce(
+      (a, x) => a + unit * Math.round((value * x) / (10000 * unit)),
+      0
+    )
+  )
 }
 export const avg = (p: Position) => p.basis / Math.abs(p.qty)
 export function value(b: Book, r: Room, quotes: Quote[]) {
@@ -99,9 +109,10 @@ export function value(b: Book, r: Room, quotes: Quote[]) {
     reserved = 0
   for (const p of b.positions) {
     const price = quotes.find((q) => q.symbol === p.symbol)?.price ?? avg(p)
-    unrealized += Math.round(p.qty * price - Math.sign(p.qty) * p.basis)
-    used += Math.ceil(p.basis * (p.qty < 0 ? r.margin : 1))
-    exposure += Math.abs(p.qty * price)
+    const factor = r.region?.multiplier ?? 1
+    unrealized += Math.round((p.qty * price - Math.sign(p.qty) * p.basis) * factor)
+    used += Math.ceil(p.basis * factor * (p.qty < 0 ? r.margin : 1))
+    exposure += Math.abs(p.qty * price) * factor
   }
   for (const o of b.orders) if (o.status === 'pending') reserved += o.reserve
   const pnl = b.realized + unrealized - b.fees,

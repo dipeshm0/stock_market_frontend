@@ -158,6 +158,7 @@ function Watchlist({ room, base, hide }: Context & { hide: () => void }) {
 }
 export function Terminal({ ctx }: { ctx: Context }) {
   useConnection(ctx)
+  const news = useLive((s) => s.live?.news?.join(' · '))
   const [left, toggle] = useState(true),
     [right, panel] = useState(true),
     [tab, show] = useState('Chart')
@@ -182,6 +183,11 @@ export function Terminal({ ctx }: { ctx: Context }) {
           {student ? <Activity {...ctx} edit={open} /> : <Monitor ctx={ctx} />}
         </div>
         <div className="side">
+          {news && (
+            <div className="lab-news" role="status">
+              {news}
+            </div>
+          )}
           {student ? <Ticket {...ctx} close={() => show('Chart')} /> : <Controls {...ctx} />}
         </div>
       </main>

@@ -30,8 +30,47 @@ export const criteria = {
 }
 export type Marks = typeof weights
 const points = z.int().min(0).max(100)
+export const topics = [
+  'Candlestick',
+  'Chart',
+  'Harmonic',
+  'Structure',
+  'Support and resistance',
+  'Breakout',
+  'Failed pattern',
+  'Trap',
+  'Indicator',
+  'Risk management',
+  'Position sizing',
+  'News',
+] as const
+export const question = z
+  .object({
+    topic: z.enum(topics),
+    prompt: z.string().trim().min(3).max(600),
+    choices: z.array(z.string().trim().min(1).max(160)).min(2).max(6),
+    correct: z.int().min(0),
+    explanation: z.string().trim().max(600).default(''),
+  })
+  .strict()
+  .refine(
+    (q) => q.correct < q.choices.length && new Set(q.choices).size === q.choices.length,
+    'Check choices and correct answer'
+  )
+export type Question = z.infer<typeof question>
 export const configuration = z
   .object({
+    replayRun: z.uuid().optional(),
+    assessment: z
+      .object({
+        questions: z.array(question).min(1).max(20),
+        weight: z.int().min(1).max(100),
+        minimum: z.int().min(1),
+        shuffle: z.boolean(),
+      })
+      .strict()
+      .refine((a) => a.minimum <= a.questions.length, 'Too many required tasks')
+      .optional(),
     title: z.string().trim().min(2).max(120),
     description: z.string().trim().max(1200).default(''),
     instructions: z.string().trim().min(1).max(4000),
@@ -51,7 +90,7 @@ export const configuration = z
     short: z.boolean().default(true),
     pass: points.default(70),
     maxAttempts: z.int().min(1).max(10).default(1),
-    minTrades: z.int().min(1).max(500).default(1),
+    minTrades: z.int().min(0).max(500).default(1),
     autoSubmit: z.boolean().default(true),
     square: z.boolean().default(true),
     visibility: z.enum(['Published', 'Immediate', 'Staff only']).default('Published'),
@@ -68,6 +107,10 @@ export const configuration = z
       .refine((w) => Object.values(w).reduce((a, b) => a + b, 0) === 100, 'Marks must total 100'),
   })
   .strict()
+  .refine(
+    (c) => c.minTrades > 0 || c.assessment?.weight === 100,
+    'Zero trades requires a fully question-based exam'
+  )
   .refine((c) => c.minTrades <= c.maxTrades, 'Participation exceeds the trade limit')
   .refine((c) => c.currency !== 'JPY' || c.capital % 100 === 0, 'Enter whole yen')
   .refine(
@@ -118,6 +161,13 @@ export function template(title: string, room: Room): Config {
 export type Status =
   'DRAFT' | 'SCHEDULED' | 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'RESULTS_PUBLISHED' | 'ARCHIVED'
 export type Score = {
+  tasks?: {
+    answered: number
+    correct: number
+    count: number
+    weight: number
+    byTopic: Record<string, { correct: number; count: number }>
+  }
   awarded: Marks
   deducted: Marks
   total: number
@@ -136,10 +186,13 @@ export type Attempt = {
   step: number
   feedback?: string
   override?: { marks: number; reason: string }
+  responses?: Record<string, number>
   score?: Score
   summary?: Summary
 }
-export type ExamView = Omit<Config, 'scenario' | 'students'> & {
+export type ExamView = Omit<Config, 'scenario' | 'students' | 'assessment'> & {
+  assessment?: Config['assessment']
+  taskCount?: number
   scenario?: Config['scenario']
   students?: string[]
   id: string

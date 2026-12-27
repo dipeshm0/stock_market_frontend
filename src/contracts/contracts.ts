@@ -90,7 +90,10 @@ export const classInput = z
     archived: z.boolean().default(false),
   })
   .refine(validHours, 'Check session hours, ordered breaks and whole-yen amounts')
-  .refine((c) => c.maxQty >= (c.region?.minQty ?? 1), 'Minimum quantity exceeds maximum')
+  .refine(
+    (c) => c.maxQty >= Math.ceil((c.region?.minQty ?? 1) / (c.region?.lot ?? 1)) * (c.region?.lot ?? 1),
+    'Minimum quantity exceeds maximum'
+  )
 export type Room = z.infer<typeof classInput> & { _id: string; code: string }
 export type Member = { user: string; room: string; blocked: boolean; share: boolean }
 export const frames = [5, 15, 30, 60, 180, 300, 900, 1800, 3600, 86400]
@@ -104,6 +107,7 @@ export type Candle = {
   volume: number
 }
 export type Quote = {
+  halted?: boolean
   symbol: string
   price: number
   bid: number
