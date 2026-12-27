@@ -15,19 +15,25 @@ export function notify(message: string) {
   useApp.setState({ message })
   timeout = window.setTimeout(() => useApp.setState({ message: '' }), 5000)
 }
-export async function api<T = boolean>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function request(path: string, method = 'GET', body?: unknown) {
   const response = await fetch((import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '') + path, {
     credentials: 'include',
     method,
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': useApp.getState().login?.csrf || '' },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: {
+      'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json',
+      'X-CSRF-Token': useApp.getState().login?.csrf || '',
+    },
+    body: body instanceof Blob ? body : body === undefined ? undefined : JSON.stringify(body),
   })
   if (response.status === 401 && useApp.getState().login) {
     client.clear()
     useApp.setState({ login: undefined, room: '' })
   }
   if (!response.ok) throw Error((await response.json().catch(() => ({}))).error || 'Connection failed')
-  return response.json()
+  return response
+}
+export async function api<T = boolean>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  return (await request(path, method, body)).json()
 }
 export function useData<T>(path: string, interval?: number) {
   return useQuery({

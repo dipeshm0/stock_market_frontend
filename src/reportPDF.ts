@@ -54,7 +54,12 @@ function pages(images: Uint8Array[]) {
   push('trailer\n<< /Root 1 0 R /Size ' + offsets.length + ' >>\nstartxref\n' + start + '\n%%EOF\n')
   return new Blob(chunks, { type: 'application/pdf' })
 }
-export async function reportPDF(brand: Branding, title: string, rows: Record<string, string | number>) {
+export async function reportPDF(
+  brand: Branding,
+  title: string,
+  rows: Record<string, string | number>,
+  batch = false
+) {
   const canvas = document.createElement('canvas')
   canvas.width = 1190
   canvas.height = 1684
@@ -86,7 +91,9 @@ export async function reportPDF(brand: Branding, title: string, rows: Record<str
     ctx.fillStyle = '#60728b'
     ctx.font = '22px Arial'
     ctx.fillText(
-      'SIMULATED TRADING   /   EXAMINATION REPORT                                     ' +
+      (batch
+        ? 'SIMULATED TRADING   /   BATCH REPORT                                     '
+        : 'SIMULATED TRADING   /   EXAMINATION REPORT                                     ') +
         (images.length + 1),
       75,
       1620
@@ -130,7 +137,7 @@ export async function reportPDF(brand: Branding, title: string, rows: Record<str
   finish()
   const link = document.createElement('a')
   link.href = URL.createObjectURL(pages(images))
-  link.download = 'examination-report.pdf'
+  link.download = batch ? 'batch-report.pdf' : 'examination-report.pdf'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 3000)
 }

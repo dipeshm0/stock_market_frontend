@@ -72,3 +72,7 @@ For a same-origin Linux VPS, see `deploy/nginx.conf`. Set both Vite variables to
 * For a 404 after refresh, check the SPA fallback and confirm that `index.html` is at the published root.
 
 [Terminal](examples/terminal.png) · [Account management](examples/accounts.png) · [Sample report](examples/report.pdf) · [Chart library license](public/charts-license.txt)
+
+## Administrator data management
+
+Open Settings → Data Management to see operational storage, batches, guided resets, backup and restore, and searchable reset history. This uses the existing API URL, session cookie and CSRF token. Never add a backup key to frontend configuration. The matching backend requires a dedicated database, an institute UUID and a private backup key. See docs/ADMIN-GUIDE.md and docs/DATA-MANAGEMENT.md in the backend repository. Run npm run test:data-browser from the sibling backend to run the disposable reset and settings browser tests.

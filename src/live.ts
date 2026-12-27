@@ -93,6 +93,11 @@ export function useConnection({ user, base, room, exam, attempt }: Context) {
       if (flag.user === user._id) notify('Review · ' + flag.description)
     })
     socket.on('trading:feedback-added', () => notify('New feedback in Trading Insights'))
+    socket.on('data:updated', () => {
+      useLive.setState({ ...blank, symbol: room.symbols[0] })
+      void client.invalidateQueries()
+      notify('Classroom data changed. Refreshing your workspace.')
+    })
     socket.on('settings:updated', () => client.invalidateQueries({ queryKey: ['/settings'] }))
     for (const event of [
       'started',

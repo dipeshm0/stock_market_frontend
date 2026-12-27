@@ -15,6 +15,7 @@ import './terminal.css'
 import { Utilities } from './Reports'
 import './report.css'
 import { Summary, Terminal } from './Terminal'
+const DataManagement = lazy(() => import('./DataManagement'))
 const Simulation = lazy(() => import('./Simulation').then((m) => ({ default: m.Simulation })))
 export default function Shell({ brand, login }: { brand: Branding; login: Login }) {
   const user = login.user,
@@ -135,6 +136,13 @@ export default function Shell({ brand, login }: { brand: Branding; login: Login 
       )}
       {dialog === 'settings' && (
         <SettingsDrawer groups={groups} selected={selected} onDismiss={navigate} />
+      )}
+      {page?.action === 'data' && user.role === 'admin' && (
+        <Modal title={page.label} close={close}>
+          <Suspense fallback={<p role="status">Opening data management…</p>}>
+            <DataManagement page={page.id} rooms={rooms.data ?? []} brand={brand} navigate={navigate} />
+          </Suspense>
+        </Modal>
       )}
       {page?.action === 'manage' && (
         <Manage page={page.label} rooms={rooms.data || []} user={user} select={select} close={close} />

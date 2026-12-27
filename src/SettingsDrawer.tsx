@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ClipboardList,
   LayoutDashboard,
+  Database,
   Settings,
   X,
   type LucideIcon,
@@ -17,7 +18,7 @@ type MenuItem = {
   icon?: LucideIcon
   roles: Role[]
   needsRoom?: boolean
-  action: 'manage' | 'exam' | 'rules' | 'analytics' | 'mistakes'
+  action: 'manage' | 'exam' | 'rules' | 'analytics' | 'mistakes' | 'data'
 }
 
 type MenuGroup = {
@@ -99,6 +100,20 @@ const menu: MenuGroup[] = [
         action: 'analytics',
       },
       { id: 'my-mistakes', label: 'My Mistakes', roles: student, needsRoom: true, action: 'mistakes' },
+    ],
+  },
+  {
+    id: 'data',
+    label: 'Data Management',
+    icon: Database,
+    children: [
+      { id: 'storage', label: 'Storage Overview', roles: admin, action: 'data' },
+      { id: 'batches', label: 'Batch Management', roles: admin, action: 'data' },
+      { id: 'trading-reset', label: 'Trading Data Reset', roles: admin, action: 'data' },
+      { id: 'batch-reset', label: 'Batch Reset', roles: admin, action: 'data' },
+      { id: 'factory-reset', label: 'Factory Reset', roles: admin, action: 'data' },
+      { id: 'backups', label: 'Backup & Restore', roles: admin, action: 'data' },
+      { id: 'reset-history', label: 'Reset History', roles: admin, action: 'data' },
     ],
   },
   {

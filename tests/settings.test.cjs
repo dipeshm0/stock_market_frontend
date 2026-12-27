@@ -20,6 +20,15 @@ test('admin navigation contains every management and training page once', () => 
     'Market Management': ['Stocks', 'International Settings', 'Market Presets', 'Trading Rules'],
     Examinations: staffExams,
     'Analytics & Reports': staffAnalytics,
+    'Data Management': [
+      'Storage Overview',
+      'Batch Management',
+      'Trading Data Reset',
+      'Batch Reset',
+      'Factory Reset',
+      'Backup & Restore',
+      'Reset History',
+    ],
     System: ['Audit Logs'],
   })
 })
@@ -44,6 +53,15 @@ test('without a classroom only independent destinations remain', () => {
   expect(destinations('admin', false)).toEqual({
     Workspace: ['Classrooms', 'Accounts', 'Institute Settings'],
     'Market Management': ['Stocks', 'International Settings', 'Market Presets'],
+    'Data Management': [
+      'Storage Overview',
+      'Batch Management',
+      'Trading Data Reset',
+      'Batch Reset',
+      'Factory Reset',
+      'Backup & Restore',
+      'Reset History',
+    ],
     System: ['Audit Logs'],
   })
   expect(destinations('teacher', false)).toEqual({ Workspace: ['Classrooms'] })

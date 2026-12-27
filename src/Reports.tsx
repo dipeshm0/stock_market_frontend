@@ -52,7 +52,7 @@ function csv(rows: Row[]) {
 }
 export function downloadCSV(file: string, rows: Record<string, unknown>[]) {
   if (!rows.length) return
-  const keys = Object.keys(rows[0])
+  const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))]
   const table = [keys, ...rows.map((row) => keys.map((k) => row[k] ?? ''))]
   const data = table
     .map((line) =>

@@ -25,6 +25,7 @@ test('settings is a keyboard-accessible accordion and remembers the active desti
     'Market Management',
     'Examinations',
     'Analytics & Reports',
+    'Data Management',
     'System',
   ])
   await expect(drawer).toHaveCSS('width', '316px')
